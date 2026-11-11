@@ -49,3 +49,13 @@ fn return_type() {
         (3, 16, "undefined proc: \"foo\" on /atom"),
     ]);
 }
+
+#[test]
+fn alist_has_the_alist_type() {
+    let code = r##"
+/proc/test()
+    alist("a" = 1).NoSuchProc()
+"##
+    .trim();
+    check_errors_match(code, &[(2, 19, "undefined proc: \"NoSuchProc\" on /alist")]);
+}

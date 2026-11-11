@@ -168,6 +168,7 @@ impl<'o> AssumptionSet<'o> {
                     AssumptionSet::from_valid_instance(objtree.expect("/generator"))
                 },
                 ConstFn::Vector => AssumptionSet::from_valid_instance(objtree.expect("/vector")),
+                ConstFn::Alist => AssumptionSet::from_valid_instance(objtree.expect("/alist")),
                 ConstFn::Filter => AssumptionSet::default(),
                 ConstFn::File => AssumptionSet::default(),
             },
@@ -2731,6 +2732,10 @@ impl<'o, 's> AnalyzeProc<'o, 's> {
             Term::List(args) => {
                 self.visit_arguments(location, args, local_vars);
                 Analysis::from_static_type(self.objtree.expect("/list"))
+            },
+            Term::Alist(args) => {
+                self.visit_arguments(location, args, local_vars);
+                Analysis::from_static_type(self.objtree.expect("/alist"))
             },
             Term::Input {
                 args,

@@ -522,3 +522,30 @@ fn raw_strings_match_their_escaped_equivalents() {
         },
     );
 }
+
+#[test]
+fn alist_is_distinct_from_list() {
+    with_code(
+        "
+/datum/a
+    var/assoc = alist(1, 2)
+    var/plain = list(1, 2)
+",
+        |context, tree| {
+            context.assert_success();
+            let ty = tree.find("/datum/a").unwrap();
+            let term = |name: &str| match ty.get().vars[name].value.expression.as_ref() {
+                Some(Expression::Base { term, .. }) => term.elem.clone(),
+                other => panic!("{name}: unexpected {other:?}"),
+            };
+            assert!(matches!(term("assoc"), Term::Alist(args) if args.len() == 2));
+            assert!(matches!(term("plain"), Term::List(args) if args.len() == 2));
+            let constant = |name: &str| ty.get().vars[name].value.constant.clone();
+            assert!(matches!(
+                constant("assoc"),
+                Some(Constant::Call(ConstFn::Alist, args)) if args.len() == 2
+            ));
+            assert!(matches!(constant("plain"), Some(Constant::List(args)) if args.len() == 2));
+        },
+    );
+}
