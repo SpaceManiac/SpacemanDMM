@@ -424,3 +424,30 @@ fn switch_with_cases_leaves_no_indentation_hint() {
         },
     );
 }
+
+#[test]
+fn for_loop_with_mixed_separators() {
+    with_code(
+        "
+/proc/test(a, b)
+    for (a = 0; a < 5, a++)
+        b++
+    for (a = 0, a < 5; a++)
+        b++
+",
+        |context, tree| {
+            context.assert_success();
+            let proc = tree.root().get_proc("test").unwrap();
+            let code = proc.get().code.as_ref().unwrap();
+            assert_eq!(code.len(), 2);
+            for statement in code.iter() {
+                match &statement.elem {
+                    Statement::ForLoop {
+                        init, test, inc, ..
+                    } => assert!(init.is_some() && test.is_some() && inc.is_some()),
+                    other => panic!("expected ForLoop, got {other:?}"),
+                }
+            }
+        },
+    );
+}
