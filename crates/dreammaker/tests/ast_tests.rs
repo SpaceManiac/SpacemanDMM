@@ -442,3 +442,52 @@ fn empty_arguments_are_null() {
         },
     );
 }
+
+#[test]
+fn declaration_flags_after_the_type() {
+    with_code(
+        "
+/proc/test()
+    var/list/static/after_type
+    var/static/list/before_type
+",
+        |context, tree| {
+            context.assert_success();
+            let proc = tree.root().get_proc("test").unwrap();
+            let code = proc.get().code.as_ref().unwrap();
+            for statement in code.iter() {
+                let Statement::Var(var) = &statement.elem else {
+                    panic!("expected a var statement, got {:?}", statement.elem);
+                };
+                assert!(var.var_type.flags.is_static(), "{} is not static", var.name);
+                assert_eq!(
+                    var.var_type.type_path.to_string(),
+                    "/list",
+                    "{}'s type",
+                    var.name
+                );
+            }
+        },
+    );
+}
+
+#[test]
+fn declaration_flags_after_the_type_in_parameters() {
+    with_code(
+        "
+/proc/test(list/static/param)
+    var/list/tmp/local
+",
+        |context, tree| {
+            let proc = tree.root().get_proc("test").unwrap();
+            let param = &proc.get().parameters[0];
+            assert!(param.var_type.flags.is_static());
+            assert_eq!(param.var_type.type_path.to_string(), "/list");
+            // The flags reach the warnings that depend on them.
+            let errors = context.errors();
+            let mut types: Vec<_> = errors.iter().filter_map(|e| e.errortype()).collect();
+            types.sort();
+            assert_eq!(types, ["static_in_proc_parameter", "tmp_no_effect"]);
+        },
+    );
+}
