@@ -136,3 +136,12 @@ exists
         &[]
     );
 }
+
+#[test]
+fn pragma_consumes_its_whole_line() {
+    // The words after a pragma's name are part of the pragma, not code.
+    assert_eq!(
+        process("#pragma ignore unused_var\nX\n"),
+        vec![Ident("X".into(), false)],
+    );
+}
