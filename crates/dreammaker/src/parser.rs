@@ -2851,20 +2851,43 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
         let start = self.location;
 
         let mut arguments = Vec::new();
-        // TODO: account for implicit nulls again
-        let result = self.separated(Token![,], Token![')'], Some(()), |this| {
-            let arg_start = this.location;
-            let result = this.expression();
-            this.annotate(arg_start, || Annotation::ProcArgument(arguments.len()));
-            match result {
-                Ok(Some(expr)) => {
-                    arguments.push(expr);
-                    SUCCESS
-                },
-                Ok(None) => Ok(None),
-                Err(e) => Err(e),
+        // An empty argument, such as in `f(a, , b)`, is `null`.
+        let mut comma_legal = false;
+        // Break out of the loop on error rather than returning, so the
+        // arguments annotation below is recorded even when an argument
+        // fails to parse.
+        let result: Status<()> = loop {
+            match self.exact(Token![')']) {
+                Ok(Some(())) => break SUCCESS,
+                Ok(None) => {},
+                Err(e) => break Err(e),
             }
-        });
+            match self.exact(Token![,]) {
+                Ok(Some(())) => {
+                    if comma_legal {
+                        comma_legal = false;
+                    } else {
+                        arguments.push(Expression::from(Term::Null));
+                    }
+                    continue;
+                },
+                Ok(None) => {},
+                Err(e) => break Err(e),
+            }
+            if comma_legal {
+                break Err(self.parse_error());
+            }
+            let arg_start = self.location;
+            let result = self.expression();
+            self.annotate(arg_start, || Annotation::ProcArgument(arguments.len()));
+            match self.require(result) {
+                Ok(expr) => {
+                    arguments.push(expr);
+                    comma_legal = true;
+                },
+                Err(e) => break Err(e),
+            }
+        };
         let end = self.location; // location of the closing parenthesis
         self.annotate_precise(start..end, || {
             Annotation::ProcArguments(parents.to_owned(), proc.clone(), arguments.len())

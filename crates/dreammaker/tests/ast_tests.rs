@@ -396,3 +396,49 @@ fn for_in_keeps_its_type_clause() {
         },
     );
 }
+
+#[test]
+fn empty_arguments_are_null() {
+    with_code(
+        "
+/proc/f(a, b, c)
+/proc/test()
+    f(1, , 3)
+    f(, 2)
+    f(1, )
+    f(,)
+    f(1, , )
+",
+        |context, tree| {
+            context.assert_success();
+            let proc = tree.root().get_proc("test").unwrap();
+            let code = proc.get().code.as_ref().unwrap();
+            let args = |n: usize| -> Vec<bool> {
+                match &code[n].elem {
+                    Statement::Expr(Expression::Base { term, .. }) => match &term.elem {
+                        Term::Call(_, args) => args
+                            .iter()
+                            .map(|arg| {
+                                matches!(
+                                    arg,
+                                    Expression::Base { term, .. } if term.elem == Term::Null
+                                )
+                            })
+                            .collect(),
+                        other => panic!("expected a call, got {other:?}"),
+                    },
+                    other => panic!("expected a call, got {other:?}"),
+                }
+            };
+            // Whether each argument is `null`: an omitted argument keeps its
+            // position.
+            assert_eq!(args(0), [false, true, false]);
+            assert_eq!(args(1), [true, false]);
+            // A trailing comma adds no argument. In DreamMaker,
+            // `list(1, )` has one element and `list(1, , )` has two.
+            assert_eq!(args(2), [false]);
+            assert_eq!(args(3), [true]);
+            assert_eq!(args(4), [false, true]);
+        },
+    );
+}
