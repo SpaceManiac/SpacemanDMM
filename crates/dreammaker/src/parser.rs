@@ -1825,6 +1825,22 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
             require!(self.exact(Token!['(']));
             let expr = require!(self.expression());
             require!(self.exact(Token![')']));
+            // DreamMaker accepts a switch with no body as an empty switch.
+            let empty = match self.peek() {
+                Token![;] => {
+                    self.take();
+                    true
+                },
+                Token!['}'] => true,
+                _ => false,
+            };
+            if empty {
+                return spanned(Statement::Switch {
+                    input: Box::new(expr),
+                    cases: Default::default(),
+                    default: None,
+                });
+            }
             require!(self.exact(Token!['{']));
             let mut cases = Vec::new();
             let default = loop {

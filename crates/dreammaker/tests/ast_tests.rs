@@ -374,3 +374,53 @@ fn for_key_value_with_as() {
         },
     );
 }
+
+#[test]
+fn switch_without_cases() {
+    with_code(
+        "
+/proc/test(a)
+    switch (a)
+    return 1
+",
+        |context, tree| {
+            context.assert_success();
+            let proc = tree.root().get_proc("test").unwrap();
+            let code = proc.get().code.as_ref().unwrap();
+            match &code[0].elem {
+                Statement::Switch { cases, default, .. } => {
+                    assert!(cases.is_empty());
+                    assert!(default.is_none());
+                },
+                other => panic!("expected Switch, got {other:?}"),
+            }
+            assert!(matches!(code[1].elem, Statement::Return(Some(_))));
+        },
+    );
+}
+
+#[test]
+fn switch_with_cases_leaves_no_indentation_hint() {
+    with_code(
+        "
+/proc/a(x)
+    switch(x)
+        if(1)
+            return
+    var/y = = 2
+",
+        |context, _| {
+            let errors = context.errors();
+            assert!(!errors.is_empty());
+            for error in errors.iter() {
+                for note in error.notes() {
+                    assert!(
+                        !note.description().contains("indentation"),
+                        "unexpected note: {}",
+                        note.description()
+                    );
+                }
+            }
+        },
+    );
+}
