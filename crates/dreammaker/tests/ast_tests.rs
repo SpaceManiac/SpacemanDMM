@@ -491,3 +491,34 @@ fn declaration_flags_after_the_type_in_parameters() {
         },
     );
 }
+
+#[test]
+fn raw_strings_match_their_escaped_equivalents() {
+    with_code(
+        r#"
+#define S(x) #x
+/datum/a
+    var/raw_backslash = @"a\b"
+    var/backslash = "a\\b"
+    var/raw_bracket = @"x[y]"
+    var/bracket = "x\[y]"
+    var/raw_quote = @{"q"q"}
+    var/quote = "q\"q"
+    var/stringified_quote = S("hi")
+    var/quote_in_code = "\"hi\""
+"#,
+        |context, tree| {
+            context.assert_success();
+            let ty = tree.find("/datum/a").unwrap();
+            let term = |name: &str| match ty.get().vars[name].value.expression.as_ref() {
+                Some(Expression::Base { term, .. }) => term.elem.clone(),
+                other => panic!("{name}: unexpected {other:?}"),
+            };
+            for name in ["backslash", "bracket", "quote"] {
+                assert_eq!(term(&format!("raw_{name}")), term(name), "{name}");
+            }
+            // Macro stringification produces raw strings too.
+            assert_eq!(term("stringified_quote"), term("quote_in_code"));
+        },
+    );
+}

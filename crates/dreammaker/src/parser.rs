@@ -8,7 +8,7 @@ use std::str::FromStr;
 use crate::annotation::{Annotation, AnnotationTree};
 use crate::ast::*;
 use crate::docs::{DocCollection, DocComment, DocTarget};
-use crate::lexer::{LocatedToken, Punctuation, Token};
+use crate::lexer::{LocatedToken, Punctuation, StringKind, Token};
 use crate::objtree::{ObjectTree, ObjectTreeBuilder, TypeIndex};
 use crate::{Context, DMError, FileId, HasLocation, Location, Severity};
 
@@ -2661,6 +2661,9 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
             },
 
             // term :: str_lit | num_lit
+            // Store raw strings in the same escaped representation as normal
+            // strings: `@"a\b"` becomes `"a\\b"`.
+            Token::String(val, StringKind::Raw) => Term::String(escape_raw(&val).into()),
             Token::String(val, _) => Term::String(val),
             Token::Resource(val) => {
                 self.annotate_precise(start..start.add_columns(2 + val.len() as u16), || Annotation::Resource((*val).into()));
@@ -2993,4 +2996,16 @@ fn reconstruct_path(
         result.push(Ident::from_nonstatic(last));
     }
     result
+}
+
+/// Escapes raw contents for the AST's normal-string representation.
+fn escape_raw(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if matches!(ch, '\\' | '"' | '[') {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
 }
