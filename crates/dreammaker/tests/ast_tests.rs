@@ -374,3 +374,25 @@ fn for_key_value_with_as() {
         },
     );
 }
+
+#[test]
+fn for_in_keeps_its_type_clause() {
+    with_code(
+        "
+/proc/test()
+    for (var/m as mob in world)
+        return m
+",
+        |context, tree| {
+            context.assert_success();
+            let proc = tree.root().get_proc("test").unwrap();
+            let code = proc.get().code.as_ref().unwrap();
+            match &code[0].elem {
+                Statement::ForList(for_list) => {
+                    assert_eq!(for_list.input_type, Some(InputType::MOB));
+                },
+                other => panic!("expected ForList, got {other:?}"),
+            }
+        },
+    );
+}
