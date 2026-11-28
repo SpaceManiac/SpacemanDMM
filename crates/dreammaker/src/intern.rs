@@ -35,6 +35,7 @@ dreammaker_macros::static_strings! {
     "",
     "(builtins)",
     "(unknown)",
+    "32,32",
     "a",
     "A",
     "abs",
