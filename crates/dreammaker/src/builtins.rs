@@ -15,7 +15,7 @@ pub fn default_defines(defines: &mut DefineMap) {
     use crate::lexer::Token::{self, *};
     let location = Location::BUILTINS;
 
-    // #define EXCEPTION(value) new /exception(value)
+    // #define EXCEPTION(value) new /exception(value, __FILE__, __LINE__)
     defines.insert(
         ident!("EXCEPTION"),
         Define {
@@ -28,6 +28,10 @@ pub fn default_defines(defines: &mut DefineMap) {
                 Ident(ident!("exception"), false),
                 Token!['('],
                 Ident(ident!("value"), false),
+                Token![,],
+                Ident(ident!("__FILE__"), false),
+                Token![,],
+                Ident(ident!("__LINE__"), false),
                 Token![')'],
             ],
             docs: Default::default(),
@@ -683,22 +687,22 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         atom/var/invisibility = int!(0);
         atom/var/infra_luminosity = int!(0);
         atom/var/tmp/atom/loc;  // not editable
-        atom/var/layer = int!(1);
+        atom/var/layer = int!(2);
         atom/var/luminosity = int!(0);
         atom/var/maptext;  // all maptext vars not editable, but it's not obvious why
         atom/var/maptext_width = int!(32);
         atom/var/maptext_height = int!(32);
         atom/var/maptext_x = int!(0);
         atom/var/maptext_y = int!(0);
-        atom/var/mouse_over_pointer = int!(0);
-        atom/var/mouse_drag_pointer = int!(0);
+        atom/var/mouse_over_pointer;
+        atom/var/mouse_drag_pointer;
         atom/var/mouse_drop_pointer = int!(1);
         atom/var/mouse_drop_zone = int!(0);
         atom/var/mouse_opacity = int!(1);
         atom/var/name;
         atom/var/opacity = int!(0);
         atom/var/tmp/list/overlays;  // not editable
-        //atom/var/override;  // listed under /atom but docs say /image only
+        atom/var/override = int!(0);  // listed under /atom but docs say /image only
         atom/var/pixel_x = int!(0);
         atom/var/pixel_y = int!(0);
         atom/var/pixel_w = int!(0);
@@ -741,6 +745,8 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         atom/proc/Uncrossed(/*atom/movable*/O);
 
         atom/movable;
+        atom/movable/bounds = string!("32,32");
+        atom/movable/layer = int!(3);
         atom/movable/var/animate_movement = int!(1);
         atom/movable/var/bound_x = int!(0);
         atom/movable/var/bound_y = int!(0);
@@ -749,6 +755,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         atom/movable/var/tmp/list/locs;  // not editable
         atom/movable/var/screen_loc;
         atom/movable/var/glide_size = int!(0);
+        atom/movable/var/pixel_step_size = int!(0);
         atom/movable/var/particles/particles;
         atom/movable/var/step_size = int!(32);
         atom/movable/var/step_x = int!(0);
@@ -772,14 +779,15 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
 
         mob/parent_type = path!(/atom/movable);
         mob/layer = int!(4);
+        mob/density = int!(1);
         mob/var/tmp/ckey;  // not editable, use key instead
         mob/var/tmp/client/client;  // not editable
         mob/var/list/group;  // not editable, but it's not obvious why
         mob/var/key;
-        mob/var/see_infrared;
-        mob/var/see_invisible;
+        mob/var/see_infrared = int!(0);
+        mob/var/see_invisible = int!(0);
         mob/var/see_in_dark;
-        mob/var/sight;
+        mob/var/sight = int!(0);
         mob/proc/Login();
         mob/proc/Logout();
 
@@ -955,7 +963,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         sound/var/z = int!(0);
         sound/var/falloff = int!(1);
         // only used by client.SoundQuery() for now:
-        sound/var/offset = int!(0);
+        sound/var/offset;
         sound/var/len = int!(0);
         sound/proc/RscFile();
 
@@ -966,6 +974,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         sound/New(file, repeat, wait, channel, volume);
 
         icon;
+        icon/var/icon;
         icon/proc/Blend(icon, function/*=ICON_ADD*/, x/*=1*/, y/*=1*/);
         icon/proc/Crop(x1, y1, x2, y2);
         icon/proc/DrawBox(rgb, x1, y1, x2/*=x1*/, y2/*=y1*/);
@@ -985,12 +994,12 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         icon/proc/RscFile();
 
         matrix;
-        matrix/var/a;
-        matrix/var/b;
-        matrix/var/c;
-        matrix/var/d;
-        matrix/var/e;
-        matrix/var/f;
+        matrix/var/a = int!(1);
+        matrix/var/b = int!(0);
+        matrix/var/c = int!(0);
+        matrix/var/d = int!(0);
+        matrix/var/e = int!(1);
+        matrix/var/f = int!(0);
         matrix/New();
         matrix/proc/Multiply(m);
         matrix/proc/Add(m);
@@ -1060,40 +1069,43 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         image/var/maptext;
         image/var/maptext_width;
         image/var/maptext_height;
-        image/var/maptext_x;
-        image/var/maptext_y;
-        image/var/pixel_x;
-        image/var/pixel_y;
-        image/var/pixel_w;
-        image/var/pixel_z;
+        image/var/maptext_x = int!(0);
+        image/var/maptext_y = int!(0);
+        image/var/pixel_x = int!(0);
+        image/var/pixel_y = int!(0);
+        image/var/pixel_w = int!(0);
+        image/var/pixel_z = int!(0);
 
         // 516
-        image/var/icon_w;
-        image/var/icon_z;
+        image/var/icon_w = int!(0);
+        image/var/icon_z = int!(0);
 
-        image/var/plane;
+        image/var/plane = int!(-32767);
         image/var/render_source;
         image/var/render_target;
         image/var/x;
         image/var/y;
         image/var/z;
-        image/var/override;
+        image/var/override = int!(0);
         image/var/matrix/transform;
         image/var/list/vis_contents;
         image/var/list/filters;
         // undocumented /image vars
-        image/var/animate_movement;
-        image/var/density;
-        image/var/gender;
-        image/var/invisibility;
-        image/var/luminosity;
+        image/var/animate_movement = int!(1);
+        image/var/density = int!(0);
+        image/var/glide_size = int!(0);
+        image/var/infra_luminosity = int!(0);
+        image/var/pixel_step_size = int!(0);
+        image/var/gender = string!("neuter");
+        image/var/invisibility = int!(0);
+        image/var/luminosity = int!(0);
         image/var/mouse_drag_pointer;
         image/var/mouse_drop_pointer;
-        image/var/mouse_drop_zone;
-        image/var/mouse_opacity;
+        image/var/mouse_drop_zone = int!(0);
+        image/var/mouse_opacity = int!(1);
         image/var/mouse_over_pointer;
         image/var/name;
-        image/var/opacity;
+        image/var/opacity = int!(0);
         image/var/screen_loc;
         image/var/suffix = string!("");
         image/var/verbs;
@@ -1204,12 +1216,12 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         /proc/generator(type, A, B, rand);
 
         particles;
-        particles/var/width;
-        particles/var/height;
-        particles/var/spawning;
-        particles/var/count;
-        particles/var/bound1;
-        particles/var/bound2;
+        particles/var/width = int!(100);
+        particles/var/height = int!(100);
+        particles/var/spawning = int!(1);
+        particles/var/count = int!(100);
+        particles/var/bound1 = int!(-1000);
+        particles/var/bound2 = int!(1000);
         particles/var/gravity;
         particles/var/gradient;
         particles/var/transform;
@@ -1253,7 +1265,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
 
 
         sound/var/params;
-        sound/var/pitch = int!(0);
+        sound/var/pitch;
 
         list/proc/RemoveAll(Item1/*, ...*/);
 
