@@ -74,6 +74,8 @@ pub enum ConstFn {
     Generator,
     /// The `vector()` type constructor.
     Vector,
+    /// The `alist()` constructor.
+    Alist,
 }
 
 /// Arguments to a constant function. List of key and optional value.
@@ -425,6 +427,7 @@ impl fmt::Display for ConstFn {
             ConstFn::File => "file",
             ConstFn::Generator => "generator",
             ConstFn::Vector => "vector",
+            ConstFn::Alist => "alist",
         })
     }
 }
@@ -805,6 +808,7 @@ impl<'a> ConstantFolder<'a> {
             },
             Term::NewMiniExpr { .. } => return Err(self.error("non-constant new expression")),
             Term::List(vec) => Constant::List(self.arguments(vec)?),
+            Term::Alist(vec) => Constant::Call(ConstFn::Alist, self.arguments(vec)?),
             Term::Call(ident, args) => match ident.as_str() {
                 // constructors which remain as they are
                 "matrix" => Constant::Call(ConstFn::Matrix, self.arguments(args)?),

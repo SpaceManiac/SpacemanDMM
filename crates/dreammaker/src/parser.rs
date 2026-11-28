@@ -8,7 +8,7 @@ use std::str::FromStr;
 use crate::annotation::{Annotation, AnnotationTree};
 use crate::ast::*;
 use crate::docs::{DocCollection, DocComment, DocTarget};
-use crate::lexer::{LocatedToken, Punctuation, Token};
+use crate::lexer::{LocatedToken, Punctuation, StringKind, Token};
 use crate::objtree::{ObjectTree, ObjectTreeBuilder, TypeIndex};
 use crate::{Context, DMError, FileId, HasLocation, Location, Severity};
 
@@ -1781,7 +1781,8 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
                     // for(var/a as obj
                     Some(require!(self.input_type()))
                 } else {
-                    None
+                    // The type clause was already parsed as a potential key type.
+                    key_input_type
                 };
 
                 let in_list = if let Some(()) = self.exact(Token![in])? {
@@ -2478,7 +2479,7 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
             },
 
             Token::Ident(i, _) if *i == ident!("alist") => match self.arguments(&[], &ident!("alist"))? {
-                Some(args) => Term::List(args),
+                Some(args) => Term::Alist(args),
                 None => {
                     belongs_to.push(i.clone());
                     self.annotate(start, || Annotation::UnscopedVar(i.clone()));
@@ -2660,6 +2661,9 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
             },
 
             // term :: str_lit | num_lit
+            // Store raw strings in the same escaped representation as normal
+            // strings: `@"a\b"` becomes `"a\\b"`.
+            Token::String(val, StringKind::Raw) => Term::String(escape_raw(&val).into()),
             Token::String(val, _) => Term::String(val),
             Token::Resource(val) => {
                 self.annotate_precise(start..start.add_columns(2 + val.len() as u16), || Annotation::Resource((*val).into()));
@@ -2850,20 +2854,43 @@ impl<'ctx, 'an, 'inp> Parser<'ctx, 'an, 'inp> {
         let start = self.location;
 
         let mut arguments = Vec::new();
-        // TODO: account for implicit nulls again
-        let result = self.separated(Token![,], Token![')'], Some(()), |this| {
-            let arg_start = this.location;
-            let result = this.expression();
-            this.annotate(arg_start, || Annotation::ProcArgument(arguments.len()));
-            match result {
-                Ok(Some(expr)) => {
-                    arguments.push(expr);
-                    SUCCESS
-                },
-                Ok(None) => Ok(None),
-                Err(e) => Err(e),
+        // An empty argument, such as in `f(a, , b)`, is `null`.
+        let mut comma_legal = false;
+        // Break out of the loop on error rather than returning, so the
+        // arguments annotation below is recorded even when an argument
+        // fails to parse.
+        let result: Status<()> = loop {
+            match self.exact(Token![')']) {
+                Ok(Some(())) => break SUCCESS,
+                Ok(None) => {},
+                Err(e) => break Err(e),
             }
-        });
+            match self.exact(Token![,]) {
+                Ok(Some(())) => {
+                    if comma_legal {
+                        comma_legal = false;
+                    } else {
+                        arguments.push(Expression::from(Term::Null));
+                    }
+                    continue;
+                },
+                Ok(None) => {},
+                Err(e) => break Err(e),
+            }
+            if comma_legal {
+                break Err(self.parse_error());
+            }
+            let arg_start = self.location;
+            let result = self.expression();
+            self.annotate(arg_start, || Annotation::ProcArgument(arguments.len()));
+            match self.require(result) {
+                Ok(expr) => {
+                    arguments.push(expr);
+                    comma_legal = true;
+                },
+                Err(e) => break Err(e),
+            }
+        };
         let end = self.location; // location of the closing parenthesis
         self.annotate_precise(start..end, || {
             Annotation::ProcArguments(parents.to_owned(), proc.clone(), arguments.len())
@@ -2969,4 +2996,16 @@ fn reconstruct_path(
         result.push(Ident::from_nonstatic(last));
     }
     result
+}
+
+/// Escapes raw contents for the AST's normal-string representation.
+fn escape_raw(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if matches!(ch, '\\' | '"' | '[') {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
 }
