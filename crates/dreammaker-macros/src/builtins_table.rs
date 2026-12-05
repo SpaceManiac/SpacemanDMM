@@ -159,7 +159,7 @@ impl Parse for ProcArgument {
 enum EntryBody {
     None,
     Variable(Option<Box<Expr>>),
-    Proc(Punctuated<ProcArgument, Token![,]>),
+    Proc(Punctuated<ProcArgument, Token![,]>, Vec<Ident>),
 }
 
 impl EntryBody {
@@ -170,9 +170,16 @@ impl EntryBody {
         } else if input.peek(syn::token::Paren) {
             let content;
             parenthesized!(content in input);
-            Ok(EntryBody::Proc(
-                content.parse_terminated(ProcArgument::parse, Token![,])?,
-            ))
+            let args = content.parse_terminated(ProcArgument::parse, Token![,])?;
+            let mut return_type = Vec::new();
+            if input.peek(Token![as]) {
+                input.parse::<Token![as]>()?;
+                while input.peek(Token![/]) {
+                    input.parse::<Token![/]>()?;
+                    return_type.push(Ident::parse_any(input)?);
+                }
+            }
+            Ok(EntryBody::Proc(args, return_type))
         } else if path.iter().any(|i| i == "var") {
             Ok(EntryBody::Variable(None))
         } else {
@@ -303,13 +310,17 @@ pub fn builtins_table(input: TokenStream) -> TokenStream {
                     tree.add_builtin_var(#path, Some(#expr)) #attr_calls;
                 }
             },
-            EntryBody::Proc(args) => {
+            EntryBody::Proc(args, return_type) => {
                 let args: Vec<_> = args
                     .into_iter()
                     .map(|x| LitStr::new(&x.name.to_string(), x.name.span()))
                     .collect();
+                let return_type: Vec<_> = return_type
+                    .into_iter()
+                    .map(|x| LitStr::new(&x.to_string(), x.span()))
+                    .collect();
                 quote_spanned! { span =>
-                    tree.add_builtin_proc(#path, &[ #(#args),* ]) #attr_calls;
+                    tree.add_builtin_proc(#path, &[ #(#args),* ], &[ #(#return_type),* ]) #attr_calls;
                 }
             },
         };
