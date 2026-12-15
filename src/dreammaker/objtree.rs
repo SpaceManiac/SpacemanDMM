@@ -301,9 +301,49 @@ impl<'a> TypeRef<'a> {
         if let Some(child) = self.child(name) {
             return Some(NavigatePathResult::Type(child));
         }
-        if let Some(proc_ref) = self.get_proc(name) {
-            return Some(NavigatePathResult::ProcPath(proc_ref, ProcDeclKind::Proc));
+
+        let current: Option<TypeRef<'a>> = Some(self);
+        if  let Some(ty) = current {
+            println!("Okay {:#?} has procs: {:#?}", ty.name,  ty.get().procs);
+            if let Some((name, proc)) = ty.get().procs.get_key_value(name) {
+                // Okay lets print some stuff we found
+                
+                println!("Examining proc.declaration: {:#?}\n", proc.declaration);
+                
+                // pub location: Location,
+                // pub kind: ProcDeclKind,
+                // pub id: SymbolId,
+                // pub is_private: bool,
+                // pub is_protected: bool,
+
+
+                return Some(NavigatePathResult::ProcPath(ProcRef {
+                    ty: ty,
+                    list: &proc.value,
+                    name,
+                    idx: proc.value.len() - 1,
+                }, ProcDeclKind::Proc));
+            }
         }
+
+
+        // let mut current: Option<TypeRef<'a>> = Some(self);
+        // while let Some(ty) = current {
+        //     if let Some((name, proc)) = ty.get().procs.get_key_value(name) {
+        //         return Some(ProcRef {
+        //             ty,
+        //             list: &proc.value,
+        //             name,
+        //             idx: proc.value.len() - 1,
+        //         });
+        //     }
+        //     current = ty.parent_type();
+        // }
+
+
+        // if let Some(proc_ref) = self.get_proc(name) {
+        //     return Some(NavigatePathResult::ProcPath(proc_ref, ProcDeclKind::Proc));
+        // }
         return None
     }
 
@@ -316,6 +356,7 @@ impl<'a> TypeRef<'a> {
             PathOp::Dot => {
                 let mut next = Some(self);
                 while let Some(current) = next {
+                    println!("Doing dot resolution on {} ({})\n", current.name, current.path);
                     if let Some(child) = current.get_child_type_or_proc(name) {
                         return Some(child);
                     }
@@ -1068,6 +1109,10 @@ impl ObjectTree {
         code: Code,
     ) -> Result<(usize, &mut ProcValue), DMError> {
         let node = &mut self.graph[parent.index()];
+        if name == String::from("caller") || name == String::from("callee") {
+            println!("register_proc name={}", name);
+        }
+
         let proc = node.procs.entry(name.to_owned()).or_insert_with(Default::default);
         if let Some(kind) = declaration {
             if let Some(ref decl) = proc.declaration {

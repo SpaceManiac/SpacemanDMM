@@ -91,3 +91,21 @@ fn relative_proc_paths() {
 "##.trim();
     check_errors_match(code, RELATIVE_PROC_PATHS_ERRORS);
 }
+
+
+
+pub const RELATIVE_PROC_PATHS2_ERRORS: &[(u32, u16, &str)] = &[
+    (13, 17, "failed to resolve path .fake"),
+];
+
+// In particular we'll test the examples documented in SS13's callback.dm. None should error.
+#[test]
+fn relative_proc_paths2() {
+    let code = r##"
+/atom/proc/callee()
+/atom/proc/caller()
+/atom/movable/caller()
+    world << .callee
+"##.trim();
+    check_errors_match(code, RELATIVE_PROC_PATHS_ERRORS);
+}
