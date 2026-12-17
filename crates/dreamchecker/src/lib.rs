@@ -73,13 +73,6 @@ impl<'o> StaticType<'o> {
         }
     }
 
-    fn list_of_type(tree: &'o ObjectTree, of: &str) -> StaticType<'o> {
-        StaticType::List {
-            list: tree.expect("/list"),
-            keys: Box::new(StaticType::Type(tree.expect(of))),
-        }
-    }
-
     fn is_list(&self) -> bool {
         match *self {
             StaticType::None => false,
@@ -377,6 +370,7 @@ fn run_inner(context: &Context, objtree: &ObjectTree, cli: bool) {
     cli_println!("Gathering proc settings...\n");
     objtree.root().recurse(&mut |ty| {
         for proc in ty.iter_self_procs() {
+            analyzer.gather_return_type(proc);
             if let Some(ref code) = proc.get().code {
                 analyzer.gather_settings(proc, code);
             }
@@ -1106,6 +1100,29 @@ impl<'o> AnalyzeObjectTree<'o> {
         }
     }
 
+    pub fn gather_return_type(&mut self, proc: ProcRef<'o>) {
+        let Some(decl) = proc.get_declaration() else {
+            return;
+        };
+        match &decl.return_type {
+            ProcReturnType::InputType(input_type) => {
+                if let Some(path) = input_type.to_typepath()
+                    && let Some(ty) = self.objtree.find(path)
+                {
+                    self.return_type
+                        .insert(proc, TypeExpr::from(StaticType::Type(ty)));
+                }
+            },
+            ProcReturnType::TypePath(bits) => {
+                if let Ok(ty) =
+                    crate::static_type(self.objtree, proc.get().location, bits.as_slice())
+                {
+                    self.return_type.insert(proc, TypeExpr::from(ty));
+                }
+            },
+        }
+    }
+
     /// Gather and store set directives for the given proc using the provided code body and already existing flags
     pub fn gather_settings(&mut self, proc: ProcRef<'o>, code: &'o [Spanned<Statement>]) {
         let proc_location = proc.get().location;
@@ -1120,25 +1137,6 @@ impl<'o> AnalyzeObjectTree<'o> {
                 if let Err(error) = self.must_not_override.insert(proc, true, proc_location) {
                     self.context.register_error(error);
                 }
-            }
-        }
-
-        if let Some(decl) = proc.get_declaration() {
-            match &decl.return_type {
-                ProcReturnType::InputType(input_type) => {
-                    if let Some(path) = input_type.to_typepath()
-                        && let Some(ty) = self.objtree.find(path)
-                    {
-                        self.return_type
-                            .insert(proc, TypeExpr::from(StaticType::Type(ty)));
-                    }
-                },
-                ProcReturnType::TypePath(bits) => {
-                    if let Ok(ty) = crate::static_type(self.objtree, proc_location, bits.as_slice())
-                    {
-                        self.return_type.insert(proc, TypeExpr::from(ty));
-                    }
-                },
             }
         }
 
@@ -2883,7 +2881,12 @@ impl<'o, 's> AnalyzeProc<'o, 's> {
             )
             .register(self.context);
         }
-        assumption_set![Assumption::IsType(true, typepath)].into()
+        // a bare Type(/list) would trip the "invalid list access" check on indexing
+        if typepath.path == "/list" {
+            Analysis::from(StaticType::plain_list(self.objtree))
+        } else {
+            Analysis::from(StaticType::Type(typepath))
+        }
     }
 
     fn check_type_sleepers(&mut self, ty: TypeRef<'o>, location: Location, unscoped_name: &str) {
@@ -3630,15 +3633,14 @@ impl<'o, 's> AnalyzeProc<'o, 's> {
             }
         }
 
-        if proc.ty().is_root() && proc.is_builtin() {
-            Analysis::from(self.global_builtin_returntype(proc))
-        } else if let Some(return_type) = self.env.return_type.get(&proc) {
+        if let Some(return_type) = self.env.return_type.get(&proc) {
             let ec = type_expr::TypeExprContext {
                 objtree: self.objtree,
                 param_name_map,
                 param_idx_map,
             };
             match return_type.evaluate(location, &ec) {
+                Ok(st) if proc.is_builtin() => Analysis::from(st),
                 Ok(st) => {
                     let hint = format!("return type evaluated to {st:?}");
                     Analysis::from(st).with_fix_hint(location, hint)
@@ -3649,6 +3651,8 @@ impl<'o, 's> AnalyzeProc<'o, 's> {
                     Analysis::empty()
                 },
             }
+        } else if proc.is_builtin() {
+            Analysis::empty()
         } else {
             Analysis::empty().with_fix_hint(
                 proc.location,
@@ -3683,31 +3687,5 @@ impl<'o, 's> AnalyzeProc<'o, 's> {
 
     fn static_type(&mut self, location: Location, of: &[Ident]) -> Analysis<'o> {
         Analysis::from(self.env.static_type(location, of))
-    }
-
-    fn global_builtin_returntype(&mut self, proc: ProcRef) -> StaticType<'o> {
-        match proc.name() {
-            "arglist" => StaticType::plain_list(self.objtree),
-            "block" => StaticType::list_of_type(self.objtree, "/turf"),
-            "bounds" => StaticType::list_of_type(self.objtree, "/atom"),
-            "flist" => StaticType::plain_list(self.objtree),
-            "get_step" => StaticType::Type(self.objtree.expect("/turf")),
-            "hearers" => StaticType::list_of_type(self.objtree, "/mob"),
-            "icon" => StaticType::Type(self.objtree.expect("/icon")),
-            "icon_states" => StaticType::plain_list(self.objtree),
-            "matrix" => StaticType::Type(self.objtree.expect("/matrix")),
-            "obounds" => StaticType::list_of_type(self.objtree, "/atom"),
-            "ohearers" => StaticType::list_of_type(self.objtree, "/mob"),
-            "orange" => StaticType::list_of_type(self.objtree, "/atom"),
-            "oview" => StaticType::list_of_type(self.objtree, "/atom"),
-            "oviewers" => StaticType::list_of_type(self.objtree, "/mob"),
-            "range" => StaticType::list_of_type(self.objtree, "/atom"),
-            "regex" => StaticType::Type(self.objtree.expect("/regex")),
-            "splittext" => StaticType::plain_list(self.objtree),
-            "typesof" => StaticType::plain_list(self.objtree),
-            "view" => StaticType::list_of_type(self.objtree, "/atom"),
-            "viewers" => StaticType::list_of_type(self.objtree, "/mob"),
-            _ => StaticType::None,
-        }
     }
 }

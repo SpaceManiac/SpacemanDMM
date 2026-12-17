@@ -425,10 +425,10 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
             size, x, y, offset, flags, repeat);
         proc/arccos(X);
         proc/arcsin(X);
-        proc/arglist(List);  // special form
+        proc/arglist(List) as /list;  // special form
         proc/ascii2text(N);
-        proc/block(Start,End);
-        proc/bounds(Ref/*=src*/, Dist/*=0*/);  // +2 forms
+        proc/block(Start,End) as /list/turf;
+        proc/bounds(Ref/*=src*/, Dist/*=0*/) as /list/atom;  // +2 forms
         proc/bounds_dist(Ref, Target);
         proc/browse(Body,Options);
         proc/browse_rsc(File,FileName);
@@ -465,29 +465,29 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
             falloff,
             alpha,
             name // 516
-        );
+        ) as /dm_filter;
         proc/findlasttext(Haystack,Needle,Start=0,End=1);
         proc/findlasttextEx(Haystack,Needle,Start=0,End=1);
         proc/findtext(Haystack,Needle,Start=1,End=0);
         proc/findtextEx(Haystack,Needle,Start=1,End=0);
         proc/flick(Icon,Object);
-        proc/flist(Path);
+        proc/flist(Path) as /list;
         proc/ftp(File,Name);
         proc/get_dir(Loc1,Loc2);
         proc/get_dist(Loc1,Loc2);
-        proc/get_step(Ref,Dir);
-        proc/get_step_away(Ref,Trg,Max=5);
-        proc/get_step_rand(Ref);
-        proc/get_step_to(Ref,Trg,Min=0);
-        proc/get_step_towards(Ref,Trg);
+        proc/get_step(Ref,Dir) as /turf;
+        proc/get_step_away(Ref,Trg,Max=5) as /turf;
+        proc/get_step_rand(Ref) as /turf;
+        proc/get_step_to(Ref,Trg,Min=0) as /turf;
+        proc/get_step_towards(Ref,Trg) as /turf;
         proc/gradient(Gradient, index, space = COLORSPACE_RGB); // unsure how to handle (Item1, Item2, ..., index) form
         proc/hascall(Object,ProcName);
-        proc/hearers(Depth=world.view,Center=usr);
+        proc/hearers(Depth=world.view,Center=usr) as /list/mob;
         proc/html_decode(HtmlText);
         proc/html_encode(PlainText);
-        proc/icon(icon,icon_state,dir,frame,moving);  // SNA
-        proc/icon_states(Icon, mode=0);
-        proc/image(icon,loc,icon_state,layer,dir,pixel_x,pixel_y,pixel_w,pixel_z);  // SNA
+        proc/icon(icon,icon_state,dir,frame,moving) as /icon;  // SNA
+        proc/icon_states(Icon, mode=0) as /list;
+        proc/image(icon,loc,icon_state,layer,dir,pixel_x,pixel_y,pixel_w,pixel_z) as /image;  // SNA
         proc/initial(Var);  // special form
         proc/input(Usr=usr,Message,Title,Default)/*as Type in List*/;  // special form
         proc/isarea(Loc1, Loc2/*,...*/);
@@ -515,33 +515,33 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         proc/locate(Type)/*in Container*/;  // +3 forms
         proc/log(X=2.718, Y);
         proc/lowertext(T);
-        proc/matrix();  // +2 forms
+        proc/matrix() as /matrix;  // +2 forms
         proc/max(A,B,C/*,...*/);
         proc/md5(T);
         proc/min(A,B,C/*,...*/);
         proc/missile(Type,Start,End);
-        proc/newlist(A,B,C/*,...*/);
+        proc/newlist(A,B,C/*,...*/) as /list;
         proc/nonspantext(Haystack,Needles,Start=1);
         proc/num2text(N,SigFig=6, Radix); // +1 form, (N,SigFig) (N, Digits, Radix)
-        proc/obounds(Ref=src, Dist=0);  // +1 form
-        proc/ohearers(Depth=world.view,Center=usr);
-        proc/orange(Dist,Center=usr);
+        proc/obounds(Ref=src, Dist=0) as /list/atom;  // +1 form
+        proc/ohearers(Depth=world.view,Center=usr) as /list/mob;
+        proc/orange(Dist,Center=usr) as /list/atom;
         proc/output(msg, control);
-        proc/oview(Dist,Center=usr);
-        proc/oviewers(Depth=world.view,Center=usr);
-        proc/params2list(Params);
+        proc/oview(Dist,Center=usr) as /list/atom;
+        proc/oviewers(Depth=world.view,Center=usr) as /list/mob;
+        proc/params2list(Params) as /list;
         proc/pick(Val1,Val2/*,...*/);  // also has a special form
         proc/prob(P);
         proc/rand(L=0,H);  // +1 form
         proc/rand_seed(Seed);
-        proc/range(Dist,Center=usr);
-        proc/regex(pattern, flags);  // +1 form
+        proc/range(Dist,Center=usr) as /list/atom;
+        proc/regex(pattern, flags) as /regex;  // +1 form
         proc/REGEX_QUOTE(text);
         proc/REGEX_QUOTE_REPLACEMENT(text);
         proc/replacetext(Haystack,Needle,Replacement,Start=1,End=0);
         proc/replacetextEx(Haystack,Needle,Replacement,Start=1,End=0);
         proc/rgb(R,G,B,A=null,space,red,blue,green,alpha,h,hue,s,saturation,c,chroma,v,value,l,y,luminance); // [r,g,b|h,s,[v|l|y]],(a),(space)
-        proc/rgb2num(color, space);
+        proc/rgb2num(color, space) as /list;
         proc/roll(ndice=1,sides);  // +1 form
         proc/round(A,B=null);
         proc/run(File);
@@ -551,10 +551,10 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         proc/sleep(Delay);
         proc/sorttext(T1,T2/*,...*/);
         proc/sorttextEx(T1,T2/*,...*/);
-        proc/sound(file,repeat=0,wait,channel,volume);  // SNA
+        proc/sound(file,repeat=0,wait,channel,volume) as /sound;  // SNA
         proc/spantext(Haystack,Needles,Start=1);
         proc/splicetext(Text,Start=1,End=0,Insert="");
-        proc/splittext(Text,Delimiter,Start=1,End=0,include_delimiters=0);
+        proc/splittext(Text,Delimiter,Start=1,End=0,include_delimiters=0) as /list;
         proc/sqrt(A);
         proc/startup(File,Port=0,Options/*,...*/);
         proc/stat(Name,Value);
@@ -571,12 +571,12 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         proc/text2path(T);
         proc/time2text(timestamp,format,timezone);
         proc/turn(Dir,Angle);  // +2 forms
-        proc/typesof(Type1,Type2/*,...*/);
+        proc/typesof(Type1,Type2/*,...*/) as /list;
         proc/uppertext(T);
         proc/url_decode(UrlText);
         proc/url_encode(PlainText, format=0);
-        proc/view(Dist=5,Center=usr);
-        proc/viewers(Depth=world.view,Center=usr);
+        proc/view(Dist=5,Center=usr) as /list/atom;
+        proc/viewers(Depth=world.view,Center=usr) as /list/mob;
         proc/walk(Ref,Dir,Lag=0,Speed=0);
         proc/walk_away(Ref,Trg,Max=5,Lag=0,Speed=0);
         proc/walk_rand(Ref,Lag=0,Speed=0);
@@ -639,7 +639,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         list/var/const/list/vars;
         list/proc/operator[]();
         list/proc/Add(Item1, Item2/*,...*/);
-        list/proc/Copy(Start=1, End=0);
+        list/proc/Copy(Start=1, End=0) as /list;
         list/proc/Cut(Start=1, End=0);
         list/proc/Find(Elem, Start=1, End=0);
         list/proc/Insert(Index, Item1, Item2/*,...*/);
@@ -656,7 +656,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         alist/var/tag;
         alist/proc/operator[]();
         alist/proc/Add(Item1, Item2/*,...*/);
-        alist/proc/Copy(Start=1, End=0);
+        alist/proc/Copy(Start=1, End=0) as /alist;
         alist/proc/Cut(Start=1, End=0);
         alist/proc/Find(Elem, Start=1, End=0);
         alist/proc/Insert(Index, Item1, Item2/*,...*/);
@@ -665,20 +665,21 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         alist/proc/Splice(Start=1, End=0, Item1, Item2/*,...*/);
         alist/proc/Swap(Index1, Index2);
         alist/var/len;
+        alist/var/const/list/vars;
+        alist/proc/RemoveAll(Item1/*, ...*/);
 
         atom/parent_type = path!(/datum);
         atom/var/alpha = int!(255);
-        atom/var/tmp/appearance;  // not editable
+        atom/var/tmp/image/appearance;  // not editable
         atom/var/appearance_flags = int!(0);
         atom/var/blend_mode = int!(0);
-        atom/var/bounds;
         atom/var/color;
         atom/var/list/atom/contents;  // TODO: editable on movables only
         atom/var/density = int!(0);
         atom/var/desc = string!("");
         atom/var/dir = int!(2);
         atom/var/gender = string!("neuter");
-        atom/var/icon/icon;
+        atom/var/icon;
         atom/var/icon_state;
         atom/var/invisibility = int!(0);
         atom/var/infra_luminosity = int!(0);
@@ -698,7 +699,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         atom/var/name;
         atom/var/opacity = int!(0);
         atom/var/tmp/list/overlays;  // not editable
-        //atom/var/override;  // listed under /atom but docs say /image only
+        atom/var/override;  // docs say it only does anything on images, but DM accepts it here
         atom/var/pixel_x = int!(0);
         atom/var/pixel_y = int!(0);
         atom/var/pixel_w = int!(0);
@@ -746,9 +747,11 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         atom/movable/var/bound_y = int!(0);
         atom/movable/var/bound_width = int!(32);
         atom/movable/var/bound_height = int!(32);
+        atom/movable/var/bounds;
         atom/movable/var/tmp/list/locs;  // not editable
         atom/movable/var/screen_loc;
         atom/movable/var/glide_size = int!(0);
+        atom/movable/var/pixel_step_size;  // old name of glide_size
         atom/movable/var/particles/particles;
         atom/movable/var/step_size = int!(32);
         atom/movable/var/step_x = int!(0);
@@ -790,7 +793,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         world/proc/Topic(T, Addr, Master, Keys);
         var/static/world/world;
         world/var/address;
-        world/var/area/area = path!(/area);
+        world/var/area = path!(/area);
         world/var/byond_build = int!(DM_BUILD);
         world/var/byond_version = int!(DM_VERSION);
         world/var/cache_lifespan = int!(30);
@@ -811,9 +814,9 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         world/var/maxx;
         world/var/maxy;
         world/var/maxz;
-        world/var/mob/mob = path!(/mob);
+        world/var/mob = path!(/mob);
         world/var/name = string!("byond");
-        world/var/params;
+        world/var/list/params;
         world/var/port;
         world/var/process;
         world/var/realtime;
@@ -823,7 +826,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         world/var/system_type;
         world/var/tick_lag = int!(1);
         world/var/tick_usage;
-        world/var/turf/turf = path!(/turf);
+        world/var/turf = path!(/turf);
         world/var/time;
         world/var/timeofday;
         world/var/timezone; // 514
@@ -890,6 +893,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         client/var/mob/mob;
         client/var/mouse_pointer_icon;
         client/var/perspective = int!(0);  // MOB_PERSPECTIVE
+        client/var/pixel_step_size;  // old name of glide_size
         client/var/pixel_x = int!(0);
         client/var/pixel_y = int!(0);
         client/var/pixel_w = int!(0);
@@ -960,12 +964,13 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         sound/proc/RscFile();
 
         // 516
-        sound/var/tmp/atom/atom;
+        sound/var/tmp/atom;
         sound/var/transform;
 
         sound/New(file, repeat, wait, channel, volume);
 
         icon;
+        icon/var/icon;
         icon/proc/Blend(icon, function/*=ICON_ADD*/, x/*=1*/, y/*=1*/);
         icon/proc/Crop(x1, y1, x2, y2);
         icon/proc/DrawBox(rgb, x1, y1, x2/*=x1*/, y2/*=y1*/);
@@ -992,14 +997,14 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         matrix/var/e;
         matrix/var/f;
         matrix/New();
-        matrix/proc/Multiply(m);
-        matrix/proc/Add(m);
-        matrix/proc/Subtract(m);
-        matrix/proc/Invert();
-        matrix/proc/Turn(a);
-        matrix/proc/Scale(x, y);
-        matrix/proc/Translate(x, y);
-        matrix/proc/Interpolate(m2, t);
+        matrix/proc/Multiply(m) as /matrix;
+        matrix/proc/Add(m) as /matrix;
+        matrix/proc/Subtract(m) as /matrix;
+        matrix/proc/Invert() as /matrix;
+        matrix/proc/Turn(a) as /matrix;
+        matrix/proc/Scale(x, y) as /matrix;
+        matrix/proc/Translate(x, y) as /matrix;
+        matrix/proc/Interpolate(m2, t) as /matrix;
 
         exception;
         exception/var/name;
@@ -1016,6 +1021,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         regex/var/list/group;
         regex/var/index;
         regex/var/next;
+        regex/var/_binobj;
         regex/New(text, flags);
         regex/proc/Find(text, start, end);
         regex/proc/Replace(text, rep, start, end);
@@ -1030,6 +1036,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
 
         database/query/var/database/database;
         database/query/proc/Add(text, item1, item2 /*...*/);
+        database/query/proc/Clear();
         database/query/proc/Close();
         database/query/proc/Columns(column);
         database/query/proc/Error();
@@ -1044,12 +1051,12 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
 
         image;
         image/var/alpha = int!(255);
-        image/var/appearance;
+        image/var/image/appearance;
         image/var/appearance_flags = int!(0);
         image/var/blend_mode = int!(0);
         image/var/color;
         image/var/desc = string!("");
-        image/var/icon/icon;
+        image/var/icon;
         image/var/icon_state;
         image/var/text;
         image/var/dir = int!(2);
@@ -1096,8 +1103,13 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         image/var/opacity;
         image/var/screen_loc;
         image/var/suffix = string!("");
-        image/var/verbs;
-        image/var/vis_flags = int!(0);
+        image/var/list/verbs;
+        image/var/list/contents;
+        image/var/glide_size;
+        image/var/pixel_step_size;
+        image/var/infra_luminosity;
+        image/proc/Bump(Obstacle);
+        image/proc/Move(NewLoc, Dir, step_x, step_y);
 
         image/New(icon, loc, icon_state, layer, dir);
 
@@ -1114,6 +1126,9 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         // the reality of the DM compiler in this case rather than what the
         // documentation reports.
         mutable_appearance/parent_type = path!(/image);
+        mutable_appearance/var/pixloc/pixloc;
+        mutable_appearance/var/vis_flags = int!(0);
+        mutable_appearance/var/list/vis_locs;
 
         savefile;
         savefile/var/const/type;
@@ -1160,6 +1175,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         dm_filter/var/repeat;
         dm_filter/var/radius;
         dm_filter/var/falloff;
+        dm_filter/var/name; // 516
 
         // 513 stuff
         proc/arctan(A,B);
@@ -1186,7 +1202,8 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
 
         atom/var/render_target;
         atom/var/render_source;
-        atom/var/vis_flags = int!(0);
+        atom/movable/var/vis_flags = int!(0);
+        turf/var/vis_flags = int!(0);
 
         client/proc/MeasureText(text, style, width/*=0*/);
         client/proc/SoundQuery();
@@ -1235,7 +1252,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         proc/floor(A);
         proc/fract(A);
         proc/ftime(File, IsCreationTime);
-        proc/get_steps_to(Ref, Trg, Min=0);
+        proc/get_steps_to(Ref, Trg, Min=0) as /list;
         proc/isinf(A);
         proc/isnan(A);
         proc/ispointer(Value);
@@ -1244,7 +1261,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         proc/refcount(Object);
         proc/trimtext(Text);
         proc/trunc(A);
-        proc/bound_pixloc(Atom, Dir);
+        proc/bound_pixloc(Atom, Dir) as /pixloc;
 
         client/proc/RenderIcon(object);
 
@@ -1268,7 +1285,7 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         proc/load_ext(LibName, FuncName);
 
         callee;
-        callee/var/args;
+        callee/var/list/args;
         callee/var/callee/caller;
         callee/var/category;
         callee/var/desc;
@@ -1278,21 +1295,28 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         callee/var/proc;
         callee/var/src;
         callee/var/type;
-        callee/var/usr;
+        callee/var/mob/usr;
+        callee/var/invisibility;  // undocumented alias for proc.invisibility
 
-        proc/pixloc(x, y, z);
+        proc/pixloc(x, y, z) as /pixloc;
 
         pixloc;
-        pixloc/var/atom/loc;
+        pixloc/var/const/type;
+        pixloc/var/loc;
         pixloc/var/step_x;
         pixloc/var/step_y;
         pixloc/var/x;
         pixloc/var/y;
         pixloc/var/z;
+        // undocumented, but DM accepts them and types the result
+        pixloc/proc/Copy() as /pixloc;
+        pixloc/proc/Interpolate(B, t) as /pixloc;
+        pixloc/proc/Normalize() as /pixloc;
 
-        proc/vector(x, y, z);
+        proc/vector(x, y, z) as /vector;
 
         vector;
+        vector/var/const/type;
         vector/var/len;
         vector/var/size;
         vector/var/x;
@@ -1300,11 +1324,12 @@ pub fn register_builtins(tree: &mut ObjectTreeBuilder) {
         vector/var/z;
 
         vector/proc/operator[]();
-        vector/proc/Cross(B);
+        vector/proc/Cross(B) as /vector;
+        vector/proc/Copy() as /vector;  // undocumented
         vector/proc/Dot(B);
-        vector/proc/Interpolate(B, t);
-        vector/proc/Normalize();
-        vector/proc/Turn(B);
+        vector/proc/Interpolate(B, t) as /vector;
+        vector/proc/Normalize() as /vector;
+        vector/proc/Turn(B) as /vector;
     };
 }
 

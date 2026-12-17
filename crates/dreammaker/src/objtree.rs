@@ -1346,6 +1346,7 @@ impl ObjectTreeBuilder {
         &mut self,
         elems: &[&'static str],
         params: &[&'static str],
+        return_type: &[&'static str],
     ) -> &mut ProcValue {
         let location = Location::BUILTINS;
         let mut path = elems.iter().copied().map(Ident::from_static);
@@ -1381,6 +1382,13 @@ impl ObjectTreeBuilder {
         if let Some(other) = path.next() {
             panic!("proc name must be a single identifier (spurious {other:?})");
         }
+        let return_type = if return_type.is_empty() {
+            ProcReturnType::default()
+        } else {
+            ProcReturnType::TypePath(AbsolutePath::from_iter(
+                return_type.iter().copied().map(Ident::from_static),
+            ))
+        };
         self.register_proc(
             &Default::default(),
             location,
@@ -1388,7 +1396,7 @@ impl ObjectTreeBuilder {
             &proc_name,
             declaration,
             parameters,
-            ProcReturnType::default(),
+            return_type,
             None,
             None,
         )
